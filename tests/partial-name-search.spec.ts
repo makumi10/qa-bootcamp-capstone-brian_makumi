@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('TS-01: API search returns a partial-name match', async ({ request }) => {
-    test.fixme(true, 'Possible API defect: search omits Sledgehammer despite the confirmed partial-name rule; pending resolution.');
+    test.fail(true, 'Known API search defect: Sledgehammer is missing from the hammer results.');
 
     const response = await request.get(
         'https://api.practicesoftwaretesting.com/products/search',
