@@ -1,31 +1,32 @@
-# Toolshop search and filters test plan
+# Toolshop search, filters and sorting test plan
 
 ## Scope
 
-This plan covers product search and the combination of search with a category filter.
+This plan covers product search, category and price filters, sorting, and the result states described by the product owner.
 
-- Search for “hammer” and check that the final result count matches the product cards after loading finishes.
-- Check that search returns matching product names, including a name where “hammer” appears within a longer word, such as “Sledgehammer.”
-- Compare the final UI search results with the API results for the same search term.
-- Search for “hammer” and select the Hammer category. Check that every final result matches both filters.
-- Check a search term with no matching products and confirm that no unrelated product cards are shown.
+- Search is case-insensitive, matches anywhere in a product name, and ignores spaces at the start or end.
+- An empty search shows the full catalogue. A search with no results shows a clear message, not a blank page.
+- Special characters are treated as plain text and must not break the page.
+- Search, category and price filters apply together. The minimum and maximum price values are included.
+- Sorting applies to all results, not only the visible page.
+- Under normal conditions, search results should appear in about two seconds.
+- Check that the UI and API handle partial-name searches consistently. The product owner confirmed partial-name matching, but did not explicitly confirm that both channels must return identical result sets.
 
 ## Exclusions
 
-- Further price-range and exact price-boundary checks are excluded from this pass. In the manual UI check, setting the minimum to 17 and maximum to 100 showed hammers within the selected range. Exact boundary behavior remains untested and lower priority.
-- Further sorting checks are excluded. Price Low–High displayed products in ascending price order in the manual check. Other sort options are lower priority.
-- Search behavior on mobile screen sizes and performance under load are not included in this pass.
+- Mobile and accessibility checks are not included because the product owner has not decided whether they are in scope for this release.
+- No exact maximum search length is tested because the product owner has not set one.
+- Load and stress testing are excluded. The two-second target applies under normal conditions.
 
 ## Assumptions
 
-These expected behaviors are assumptions until the product owner answers the questions raised during exploration.
+These points remain undecided or were not fully settled by the product owner's answers.
 
-- **A1 - Loading:** During loading, old cards or a previous count may briefly remain visible. Once loading finishes, the count and product cards should represent the same completed search.
-- **A2 - Partial names:** Search matches part of a product name. Searching for “hammer” should include “Sledgehammer.”
-- **A3 - UI/API agreement:** The UI and API should return the same matching product names for the same search term.
-- **A4 - Combined filters:** Search and category filters apply together. Each result should match the search term and belong to the selected category.
-- **A5 - No matches:** A term with no matching products should leave no product cards in the results. The exact empty-state wording is not specified.
-- **A6 - Price boundaries:** The minimum and maximum values are inclusive. This is recorded for follow-up but is not tested in this pass.
+- **A1 - Equal prices:** No tie-break order is specified for products with the same price. Any relative order for equal-priced items is acceptable; only the ascending or descending price order will be checked.
+- **A2 - UI/API result parity:** The UI and API are expected to return the same product set for the same search, but the product owner did not explicitly confirm exact parity. Keep the comparison as an assumption until clarified.
+- **A3 - Final results after loading:** Results should settle to a count and product list that agree within about two seconds under normal conditions. The product owner gave the time target but did not specifically describe how the count and cards behave during loading.
+- **A4 - Search length:** No maximum search length has been decided. For this pass, do not assert a specific character limit. A long search input should be handled as text without breaking the page; confirm the intended limit with the product owner.
+- **A5 - Mobile and accessibility:** These are outside this release's agreed test scope until the product owner decides otherwise.
 
 ## Risks
 
@@ -33,36 +34,43 @@ Ranked from highest to lower priority. Likelihood and impact use the Low, Medium
 
 | Rank | Risk | Likelihood | Impact | Why it matters | Test idea |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Search results temporarily show an old count or unrelated product cards after a shopper submits a search. | Medium | High | A shopper may think the search failed or choose the wrong product if the mismatch persists. | Search for “hammer”; check the loading transition and the final count and cards. |
-| 2 | Search and category filters do not work together. | Medium | High | Shoppers may see products outside the category they selected or miss relevant products. | Search for “hammer,” select Hammer, then check every result against both conditions. |
-| 3 | The UI and API return different products for the same search. | Medium | Medium | Inconsistent results can affect the website and any service relying on the API. | Compare final UI product names with the API response for “hammer.” |
-| 4 | A price-range boundary includes or excludes a product incorrectly. | Low | Medium | A shopper may see a product outside the selected budget or miss one at the limit. | Check products at the minimum and maximum values. Excluded from this pass. |
-| 5 | A sort option displays products in the wrong order. | Low | Medium | Shoppers may have difficulty comparing products by price. | Check other sort options and order. Excluded from this pass. |
+| 1 | A partial-name match is missing from search results. | Medium | High | The manual comparison showed that the API result did not include Sledgehammer, while the product owner says matching can occur anywhere in the name. | Search for “hammer” and check that Sledgehammer is returned when it is in the catalogue. |
+| 2 | Search, category and price filters do not apply together. | Medium | High | Shoppers may see products that do not meet all the conditions they selected. | Search for “hammer,” select Hammer and set a price range; check each result against all three conditions. |
+| 3 | The result count, cards or response time are wrong after a search. | Medium | High | The manual UI check showed a temporary count and card mismatch, and slow results make it harder to find products. | Search for “hammer”; check the final count and cards and whether results appear in about two seconds under normal conditions. |
+| 4 | Special characters are interpreted as something other than plain text or break the page. | Low | High | A search input should not stop the page from working. | Search using text that includes special characters and check that the page remains usable. |
+| 5 | Empty searches or searches with no matches show the wrong result state. | Medium | Medium | Shoppers may see an empty or confusing page instead of the catalogue or a clear no-results message. | Submit an empty search and a confirmed no-match search. |
+| 6 | A product at a price-range limit is excluded. | Low | Medium | Shoppers may miss an item that is exactly at their chosen minimum or maximum. | Check a product priced exactly at each limit. |
+| 7 | Sorting only orders the visible page rather than all results. | Medium | Medium | Products on later pages may appear out of order. | Sort a result set spanning more than one page and check the order across the page boundary. |
+| 8 | The UI and API return different product sets for the same search. | Medium | Medium | Inconsistent results can make the website and API behave differently for the same query. | Compare UI and API result names; this remains an assumption pending confirmation. |
 
 ## Scenarios
 
-The source column identifies why the expected result is used. No expected result below is based only on what the app happens to do today. Automation is planned with Playwright in the capstone project; the combined UI/API comparison may use the API request capability available in the test setup.
+The product owner's answers are the source for confirmed behavior. Assumption references identify behavior that still needs confirmation. The automation order is risk-based: TS-01 first, then TS-02.
 
 | ID | Scenario | Steps | Expected result | Source of expected result | Type | Automate? |
 | --- | --- | --- | --- | --- | --- | --- |
-| TS-01 | Search results settle to a consistent count and product list. | Open the website. Search for “hammer.” Observe the loading state and wait for the results to finish updating. Compare the final count with the displayed product cards. | After loading finishes, the count matches the number of displayed matching products, and unrelated cards are no longer shown. | Assumption A1 | UI | Yes - Playwright |
-| TS-02 | Search by a partial product name. | Before the run, confirm that “Sledgehammer” or another product name containing “hammer” is in the live catalogue. Search for “hammer” and check for that product. | If the product is present in the catalogue, it appears in the matching results even when “hammer” is part of a longer name. If no suitable product is present, record the scenario as blocked rather than failed. | Assumption A2 | UI | Yes - Playwright |
-| TS-03 | Search for a term with no matching products. | Choose a distinctive search term. Check the API response for that term and use it only if the API returns no products. Search for the same term in the UI and wait for results to finish updating. | No product cards are shown. The exact empty-state message is not checked until the product owner confirms its wording. | Assumption A5 | UI and API | Yes - Playwright UI check plus API precondition |
-| TS-04 | UI and API search results agree. | Search for “hammer” in the UI without sorting or selecting a category and record the final product names. Send `GET https://api.practicesoftwaretesting.com/products/search?q=hammer` and compare its product names with the UI results. | The UI and API return the same matching product names. The API documentation identifies the search endpoint and its name-search parameter; equality between UI and API is an assumption. | API documentation for the search endpoint and parameter; Assumption A3 for matching results | UI and API | Yes - Playwright UI check plus API request |
-| TS-05 | Search and category filters narrow results together. | Search for “hammer.” Select the Hammer category. Wait for results to finish updating and inspect each product. | Every displayed result matches “hammer” and belongs to the Hammer category. | Assumption A4 | UI | Yes - Playwright |
-
-Price-boundary and other-sort scenarios are not included because those checks are excluded from this pass. Their outcomes should not be considered covered by this plan.
+| TS-01 | API search returns a partial-name match. | Confirm Sledgehammer is in the live catalogue. Send `GET /products/search?q=hammer` to the API and inspect the returned product names. | Sledgehammer is included because “hammer” appears within its name. | Product owner's answer that search matches anywhere in a name; API documentation for the name-search endpoint | API | Yes - first |
+| TS-02 | Search, category and price filters apply together. | Search for “hammer,” select Hammer, and set the price range to 17 through 100. Confirm the live catalogue has at least one product matching all three conditions. | Every result matches the search, belongs to Hammer, and has a price from 17 through 100, inclusive. | Product owner's answers on combining all three filters and including both price limits | UI | Yes - second |
+| TS-03 | Search results settle within the stated time and the count matches the cards. | Search for “hammer.” Measure from submitting the search until results finish updating. Compare the final result count with the displayed cards. | Results appear in about two seconds under normal conditions. The final count and cards agree. | Product owner's answer on timing; Assumption A3 for final count and card consistency | UI | No - keep manual because the loading transition may be timing-sensitive |
+| TS-04 | Search is case-insensitive and ignores outer spaces. | Search for `hammer`, `HAMMER`, and `  hammer  ` without other filters. Compare the final result sets. | All three searches return the same products. | Product owner's answers on case sensitivity and spaces | UI and API | No - not selected for Thursday |
+| TS-05 | An empty search shows the full catalogue. | Enter a search, submit it, then clear the field and submit an empty search. | The full catalogue is shown. | Product owner's answer on empty search | UI | No - not selected for Thursday |
+| TS-06 | A search with no matches shows a clear message. | Choose a term confirmed to return no products in the live catalogue. Search for it in the website. | A clear no-results message is shown; the page is not blank. | Product owner's answer on no-results behavior | UI | No - not selected for Thursday |
+| TS-07 | Special characters are treated as plain text and do not break the page. | Search for text that includes special characters. Check that the page remains usable after submitting it. | The characters are handled as plain text and the page continues to work. | Product owner's answer on special characters | UI | No - not selected for Thursday |
+| TS-08 | Products at both price limits are included. | Select products currently in the catalogue. Set the minimum to one product's exact price and the maximum to another product's exact price, keeping the other limit beyond that price. Check each boundary product. | A product exactly at the minimum and a product exactly at the maximum are included. | Product owner's answer that both price-range ends are included | UI | No - not selected for Thursday |
+| TS-09 | Sorting applies across all results. | Use a result set that spans more than one page. Select Price Low-High and compare prices across the page boundary. | Prices remain in ascending order across all results, not only within each visible page. Equal-priced products may appear in either order. | Product owner's answer on sorting all results; Assumption A1 for equal prices | UI | No - not selected for Thursday |
+| TS-10 | UI and API return the same result set for the same search. | Search for “hammer” in the website and call `GET /products/search?q=hammer` in the API. Compare the returned names. | The product sets match. | Assumption A2; the product owner confirmed partial matching but did not explicitly confirm exact UI/API parity | UI and API | No - keep as an assumption pending confirmation |
+| TS-11 | Search length does not break the page. | Enter a long search term. Check whether the page remains usable and records the search as text. Do not assert a specific maximum length. | The page remains usable. The exact maximum length remains undecided. | Assumption A4 | UI | No - not selected for Thursday |
 
 ## Test data and environment
 
-Use the Toolshop website at [practicesoftwaretesting.com](https://practicesoftwaretesting.com/) and its API at [api.practicesoftwaretesting.com](https://api.practicesoftwaretesting.com/api/documentation). The API documentation is the reference for the search endpoint and supported parameters.
+Use the Toolshop website at [practicesoftwaretesting.com](https://practicesoftwaretesting.com/) and the documented API at [api.practicesoftwaretesting.com](https://api.practicesoftwaretesting.com/api/documentation). The documented search endpoint is `GET /products/search` with the `q` parameter for product-name search.
 
-Use `hammer` for positive search and Hammer as the category. Before a partial-name test, confirm that “Sledgehammer” or another product with “hammer” inside its name is currently in the catalogue. For the no-results test, choose a search term only after confirming that the API returns no products for it. The UI and API use a live catalogue, so product data can change. Record the returned names during each run rather than relying on a fixed total from an earlier observation.
+Use `hammer` and its uppercase and space-padded forms for search behavior. Use Sledgehammer as the partial-name example only after confirming it is in the live catalogue. For the combined-filter scenario, use Hammer and a price range of 17 to 100, and confirm that at least one matching product is currently available. Choose and confirm a no-match term before that scenario is run. For the boundary scenario, use products at their current exact prices rather than relying on fixed prices from an earlier run.
 
-Run the UI checks against the live website in a desktop browser. Record the browser name and version, operating system, and Playwright version used for each run; those exact environment details have not been provided in the exploration notes. Run the API checks against the documented public API. The public website and API depend on network availability and may change independently of the tests.
+Run the UI checks in a desktop browser and the API checks against the public API. Record the browser name and version, operating system, and Playwright version used. Product data is live and may change between runs.
 
 ## Release criteria
 
-- **Ship:** All in-scope scenarios pass, no high-impact search or combined-filter defect remains open, and the product owner has confirmed or accepted the assumptions that define expected behavior.
-- **Ship with known risks:** All in-scope scenarios pass, but the price-boundary and other-sort checks remain untested. Recommend this only when those omissions are recorded and accepted by the product owner or release decision-maker.
-- **Hold:** Any in-scope scenario shows persistent unrelated cards or an incorrect result count after loading, incorrect products after combining search and category, or an unexplained UI/API difference where the product owner expects the results to match. Also hold if a high-impact behavior remains unclear and no release decision-maker accepts the risk.
+- **Ship:** All selected scenarios pass. Search returns the expected partial matches, the three filters work together, price limits include products at the endpoints, sorting covers all results, special characters do not break the page, no-results has a clear message, and searches meet the about-two-second target under normal conditions. The product owner or release decision-maker accepts the remaining assumptions.
+- **Ship with known risks:** All high-priority scenarios pass, but an unselected scenario remains untested or an assumption such as exact UI/API parity, the maximum search length, or equal-price order remains unresolved. Record the risk and obtain acceptance from the release decision-maker.
+- **Hold:** A required partial match is missing, combined filters return products that do not meet all conditions, a price endpoint excludes an exact-boundary product, the page breaks on special characters, no-results produces a blank page, sorting is wrong across pages, or search misses the stated timing target under normal conditions. Hold also if a high-impact result mismatch remains unexplained.
