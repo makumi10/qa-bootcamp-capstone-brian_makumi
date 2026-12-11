@@ -9,6 +9,10 @@ This repository contains my capstone tests for product search and filters on the
 
 The API currently returns HTTP 200 for the `hammer` search but leaves out Sledgehammer. TS-01 is marked with Playwright's `test.fail()` while this defect remains. See [`docs/defects.md`](docs/defects.md) for the report.
 
+## What the automated suite does not cover
+
+The automated suite does not check case or outer-space variations, empty or no-result searches, special characters, exact price boundaries, sorting across pages, or result timing and count. It also does not cover long search terms, mobile, accessibility, or load and stress testing. Some search, filter and sort behavior was explored manually, but those checks are not automated.
+
 ## Prerequisites
 
 Install these before setup:
