@@ -1,71 +1,72 @@
-# QA Bootcamp Week 2 Starter
+# QA Bootcamp Capstone
 
-This is the starting point for Week 2 of the QA bootcamp. During the week you will use it to practise:
+This repository contains my capstone tests for product search and filters on the Toolshop website. The tests use TypeScript and Playwright to check the website UI and the Toolshop API.
 
-- TypeScript
-- Playwright (UI testing)
-- Postman (API testing)
-- The Toolshop REST API
+## What the tests cover
 
-There are no tests in this repo. You will write them during the week.
+- `TS-01`: calls the product search API with `q=hammer` and checks that Sledgehammer is returned as a partial-name match.
+- `TS-02`: checks that search, the Hammer category and a price range work together in the UI.
+
+The API currently returns HTTP 200 for the `hammer` search but leaves out Sledgehammer. TS-01 is marked with Playwright's `test.fail()` while this defect remains. See [`docs/defects.md`](docs/defects.md) for the report.
 
 ## Prerequisites
 
-Install these before you start:
+Install these before setup:
 
-- [Node.js](https://nodejs.org/) (the current LTS version)
+- [Node.js](https://nodejs.org/) (current LTS version)
 - [Git](https://git-scm.com/)
-- [VS Code](https://code.visualstudio.com/)
+- [VS Code](https://code.visualstudio.com/) or another code editor
 
 ## Setup
 
-Run these steps in order from a terminal.
+Run these commands in a terminal:
 
-1. Clone the repo and open the folder:
-
+1. Clone the repository and enter its folder:
    ```bash
-   git clone <repo-url>
-   cd qa-bootcamp-week2-starter
+   git clone https://github.com/makumi10/qa-bootcamp-capstone-brian_makumi.git
+   cd qa-bootcamp-capstone-brian_makumi
    ```
-
-2. Install the dependencies:
-
+2. Install the project dependencies:
    ```bash
-   npm install
+   npm ci
    ```
-
-3. Install the Chromium browser for Playwright:
-
+3. Install the Chromium browser used by the Playwright tests:
    ```bash
    npx playwright install chromium
    ```
 
-4. Copy `.env.example` to `.env`:
+On Linux, if Playwright reports missing system libraries, install the browser and its system dependencies with:
 
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+npx playwright install --with-deps chromium
+```
 
-   `.env` already contains the Toolshop website URL (`TOOLSHOP_URL`) and the Toolshop API URL (`TOOLSHOP_API_URL`). Only change them if your trainer gives you different URLs.
+## Run the tests
 
-5. Check that your setup works:
+Run the full Playwright test suite:
 
-   ```bash
-   npm run check
-   ```
+```bash
+npx playwright test
+```
 
-   This sends a GET request to the Toolshop API's `/products` endpoint (no login needed). If everything is set up correctly, it prints your Node version, the HTTP status (200), the number of products, and a last line that says `PASS`.
+Run a single test file:
 
-> **Warning:** never commit `.env`. It is where your own settings and, later in the course, your secrets (keys, tokens, passwords) live. It is listed in `.gitignore` so Git ignores it. Do not remove it from there.
+```bash
+npx playwright test tests/combined-filters.spec.ts
+npx playwright test tests/partial-name-search.spec.ts
+```
 
-## Folders
+TS-01 is an expected failure until the API search defect is fixed. If TS-01 starts passing, remove its `test.fail()` annotation and run the suite again.
 
-| Folder     | What it is for |
-|------------|----------------|
-| `tests/`   | Your Playwright tests. It is empty for now; you will add tests during the week. |
-| `scripts/` | Helper scripts. `check.ts` checks your setup and is run by `npm run check`. |
+## Continuous integration
 
-## Scripts
+GitHub Actions runs the Playwright tests when code is pushed to `main` or a pull request targets `main`. The workflow uploads the HTML test report as an artifact and keeps it for seven days. Open the repository's **Actions** tab to view a run and download its report.
 
-- `npm run check`: checks your `.env` and that you can reach the Toolshop API.
-- `npm test`: runs the Playwright tests in `tests/`.
+## Project folders
+
+| Path | Purpose |
+| --- | --- |
+| `tests/` | Playwright API and UI tests |
+| `pages/` | Page object used by the UI test |
+| `docs/` | Test plan, defect report, AI log and release recommendation |
+| `.github/workflows/` | GitHub Actions workflow |
